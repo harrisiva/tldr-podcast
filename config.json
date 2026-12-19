@@ -1,0 +1,24 @@
+{
+  "show_name": "TLDR Daily",
+  "target_minutes": 23,
+  "hosts": [
+    {
+      "name": "Sam",
+      "voice": "Achird"
+    },
+    {
+      "name": "Nora",
+      "voice": "Sulafat"
+    }
+  ],
+  "style": "Friendly and warm, grounded and smart. Two sharp friends talking, not radio hosts. Real humour that comes from the stories, never forced jokes, catchphrases, gushing or filler like 'absolutely' and 'game-changer'. Plain, specific language. Debate a story when there are genuine sides to it; stay neutral and explanatory when there aren't.",
+  "listener": "A software engineer with a finance background who works in AI and enterprise ERP/data software. Wants to stay informed across the board and spot opportunities and ideas. Loves details, context and the 'why it matters', not surface summaries. Doesn't need basics explained.",
+  "structure": "1) Short warm intro with the date, then a quick rundown of what's coming and what to pay attention to today. 2) Go from non-tech (business, policy, markets, the world) to tech, then finish on software, which gets the most time: dev tools, languages, AI engineering, data, enterprise software. 3) For most stories, pick fewer and go deeper: explain with context beyond what the newsletter says (background, who's affected, numbers, second-order effects). When headlines are cool in themselves, rattle off several quickly. 4) Throughout, flag opportunities and ideas worth acting on, especially for someone in AI, data and enterprise software. 5) Close with a one-line recap of the most important takeaways.",
+  "script_model": "gemini-3.8-flash",
+  "tts_model": "gemini-3.8-flash-tts",
+  "tts_chunk_words": 650,
+  "mp3_bitrate": "64k",
+  "tts_per_turn_speaker": true,
+  "max_mp3_mb": 7.0,
+  "focus": "Keep chip, semiconductor, data-centre and hyperscaler-infrastructure news short: at most one brief segment (about two minutes total) giving only the core insight and what it means downstream for people who build and buy software. No fab process detail, lithography, materials science or chip-supply minutiae. Spend the time instead on things a software and AI practitioner can act on: developer tools and languages, AI models and agents in practice, data and enterprise software, security incidents with lessons, product and startup strategy, business and market moves, design and marketing shifts. Draw from every edition, not mainly one or two."
+}
