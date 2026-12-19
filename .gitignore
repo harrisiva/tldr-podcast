@@ -1,0 +1,25 @@
+# Feed state (episode list; older copies also hold the secret feed path)
+feed_state.json
+
+# Generated episodes and audio
+episodes/
+*.mp3
+*.wav
+shownotes.txt
+script.json
+parts.txt
+
+# Secrets: keys stay in environment variables, never in git
+.env
+.env.*
+*.key
+*.pem
+*.json
+!config.json
+
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+!.env.example
