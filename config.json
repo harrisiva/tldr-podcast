@@ -19,6 +19,6 @@
   "tts_chunk_words": 650,
   "mp3_bitrate": "64k",
   "tts_per_turn_speaker": true,
-  "max_mp3_mb": 7.0,
+  "max_mp3_mb": 7.3,
   "focus": "Keep chip, semiconductor, data-centre and hyperscaler-infrastructure news short: at most one brief segment (about two minutes total) giving only the core insight and what it means downstream for people who build and buy software. No fab process detail, lithography, materials science or chip-supply minutiae. Spend the time instead on things a software and AI practitioner can act on: developer tools and languages, AI models and agents in practice, data and enterprise software, security incidents with lessons, product and startup strategy, business and market moves, design and marketing shifts. Draw from every edition, not mainly one or two."
 }
