@@ -36,6 +36,39 @@ def login():
         os.remove(f.name)
 
 
+def state_uri(bucket):
+    """Where the feed's state lives in the bucket: a path derived from the uploader key, so it can't be guessed."""
+    key = json.loads(os.environ["GCS_SA_KEY"])["private_key"].encode()
+    name = os.environ.get("FEED_NAME", "")   # set FEED_NAME=test to publish to a separate throwaway feed
+    return f"gs://{bucket}/state{name}-{hashlib.sha256(key + name.encode()).hexdigest()[:40]}.json"
+
+
+def load_state(bucket):
+    env = dict(os.environ); env.pop("CLOUDSDK_AUTH_ACCESS_TOKEN", None)
+    r = subprocess.run(["gcloud", "storage", "cat", state_uri(bucket)], capture_output=True, text=True, env=env)
+    if r.returncode == 0 and r.stdout.strip():
+        return json.loads(r.stdout)
+    if "matched no objects" not in r.stderr and "No URLs matched" not in r.stderr and "not found" not in r.stderr.lower() and "404" not in r.stderr:
+        sys.exit(f"could not read feed state: {r.stderr.strip()[-400:]}")   # never start a new feed by accident
+    if os.path.exists(STATE) and not os.environ.get("FEED_NAME"):
+        return json.load(open(STATE))
+    return {"token": secrets.token_urlsafe(32), "episodes": []}
+
+
+def save_state(bucket, state):
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(state, f, indent=1)
+    try:
+        gcloud("storage", "cp", f.name, state_uri(bucket), "--content-type=application/json", "--cache-control=no-store")
+    finally:
+        os.remove(f.name)
+    try:
+        if not os.environ.get("FEED_NAME"):
+            json.dump(state, open(STATE, "w"), indent=1)
+    except OSError:
+        pass
+
+
 def duration(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
                        capture_output=True, text=True, check=True)
@@ -92,11 +125,11 @@ def main():
     a = ap.parse_args()
     show = json.load(open(os.path.join(HERE, "config.json")))["show_name"]
 
-    state = json.load(open(STATE)) if os.path.exists(STATE) else {"token": secrets.token_urlsafe(32), "episodes": []}
+    login()
+    state = load_state(a.bucket)
     state["bucket"] = a.bucket
     base = f"https://storage.googleapis.com/{a.bucket}/{state['token']}"
     dest = f"gs://{a.bucket}/{state['token']}"
-    login()
 
     now = datetime.datetime.now(datetime.timezone.utc)
     fname = f"ep/tldr-daily-{a.date}-{secrets.token_hex(3)}.mp3"   # new name each publish so apps never serve a stale copy
@@ -122,7 +155,7 @@ def main():
         open(feed, "w").write(build_feed(state, base, show))
         gcloud("storage", "cp", feed, f"{dest}/feed.xml", "--content-type=application/rss+xml; charset=utf-8",
                "--cache-control=no-cache, max-age=0")
-    json.dump(state, open(STATE, "w"), indent=1)
+    save_state(a.bucket, state)
     print(json.dumps({"feed_url": f"{base}/feed.xml", "episode_url": f"{base}/{fname}", "episodes": len(state["episodes"])}))
 
 
