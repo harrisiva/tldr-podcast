@@ -16,6 +16,7 @@ parts.txt
 *.pem
 *.json
 !config.json
+!kural.json
 
 # Python / OS
 __pycache__/

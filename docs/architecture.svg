@@ -21,7 +21,7 @@
   <rect class="bg" x="0" y="0" width="760" height="600" rx="14"/>
 
   <g class="gray"><rect x="10" y="10" width="740" height="370" rx="12"/>
-    <text class="th" x="24" y="34">Claude Code cloud session · env: GEMINI_API_KEY, GCS_SA_KEY · run manually</text></g>
+    <text class="th" x="24" y="34">run_daily.py in a Claude Code cloud session · env: GEMINI_API_KEY, GCS_SA_KEY</text></g>
 
   <g class="red"><rect x="24" y="50" width="220" height="86" rx="8"/>
     <text class="th" x="34" y="72">Inputs</text>
@@ -35,7 +35,7 @@
     <text class="ts" x="280" y="110">prompt = config.json: listener, style, structure, focus + rules</text>
     <text class="ts" x="280" y="128">rules: ~23 min (±8% of 3450 words), contractions, no invented facts,</text>
     <text class="ts" x="280" y="146">merge dupes, skip sponsors, chips ≤2 min · temp 0.9</text>
-    <text class="ts" x="280" y="166">→ script.json {title, stories[], turns[{speaker,text}]}</text></g>
+    <text class="ts" x="280" y="166">+ Thirukkural cold open (kural.json) → script.json</text></g>
 
   <g class="purple"><rect x="270" y="196" width="466" height="92" rx="8"/>
     <text class="th" x="280" y="218">tldrpod.py · tts_safe() → ffmpeg</text>
@@ -47,11 +47,11 @@
     <text class="th" x="34" y="218">feed.py</text>
     <text class="ts" x="34" y="238">gcloud auth via GCS_SA_KEY</text>
     <text class="ts" x="34" y="256">gcloud storage cp mp3, cover.jpg</text>
-    <text class="ts" x="34" y="274">feed_state.json → RSS 2.0</text>
+    <text class="ts" x="34" y="274">state.json in bucket → RSS</text>
     <text class="ts" x="34" y="292">itunes:image, duration,</text>
     <text class="ts" x="34" y="310">itunes:block=Yes (unlisted)</text>
     <text class="ts" x="34" y="328">keeps last 30 days</text>
-    <text class="ts" x="34" y="346">upload feed.xml last</text></g>
+    <text class="ts" x="34" y="346">then run_daily emails you</text></g>
 
   <g class="teal"><rect x="10" y="410" width="460" height="110" rx="10"/>
     <text class="th" x="24" y="434">Google Cloud Storage bucket</text>
