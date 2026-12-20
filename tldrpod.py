@@ -84,7 +84,7 @@ Rules:
 - Say the date naturally in the intro.
 
 Return ONLY JSON, no code fences, in this shape:
-{{"title": "episode title", "stories": [{{"headline": "...", "edition": "TLDR AI", "url": "link if known"}}],
+{{"title": "episode title", "highlights": ["5 to 7 one-line teasers of the main stories, plain text, under 110 characters each"], "stories": [{{"headline": "...", "edition": "TLDR AI", "url": "link if known"}}],
   "turns": [{{"speaker": "{h[0]['name']}", "text": "..."}}, {{"speaker": "{h[1]['name']}", "text": "..."}}]}}"""
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.9, "maxOutputTokens": 32000}}
@@ -104,6 +104,8 @@ Return ONLY JSON, no code fences, in this shape:
         status = {(u.get("retrievedUrl") or u.get("retrieved_url")): str(u.get("urlRetrievalStatus") or u.get("url_retrieval_status")) for u in meta}
         data["_url_status"] = status
         data["_urls_unread"] = [u for u in urls if "SUCCESS" not in status.get(u, "")]
+        if len(data["_urls_unread"]) == len(urls):
+            raise RuntimeError("Gemini could not read any of today's TLDR editions, so no episode was made (no editions today, or tldr.tech was unreachable).")
         if data["_urls_unread"]:
             print("  WARNING: Gemini did not confirm reading: " + ", ".join(data["_urls_unread"]), file=sys.stderr)
     names = {x["name"] for x in h}
@@ -127,6 +129,29 @@ def contract(text):
     for pat, rep in CONTRACTIONS:
         text = re.sub(pat, rep, text, flags=re.I if pat.startswith(r"\b(it|") or pat.startswith(r"\b(we|") or pat.startswith(r"\b(do|") else 0)
     return text
+
+
+def opening_turns(cfg, date):
+    """A short non-tech cold open: one Thirukkural verse (picked by date from kural.json), explained briefly."""
+    import random
+    kurals = json.load(open(os.path.join(HERE, "kural.json")))
+    k = random.Random(date).choice([x for x in kurals if x["n"] <= 1080])   # virtue and wealth sections
+    h = cfg["hosts"]
+    prompt = f"""Write a short cold open (90 to 130 words, 4 to 6 turns) for the podcast "{cfg['show_name']}", hosted by {h[0]['name']} and {h[1]['name']}.
+It comes BEFORE the show's welcome, so do not say the date, do not welcome listeners to the show, and do not mention any news.
+Content: a warm good-morning, then today's verse from the Thirukkural, the classical Tamil text by Thiruvalluvar.
+Verse number {k['n']}. Its meaning, which you must convey faithfully and not embellish: "{k['meaning']}"
+Say that it's kural number {k['n']}, give the meaning in plain modern English, add one brief, down-to-earth thought on how it applies to an ordinary day (nothing about technology or work software), and keep it light and cheerful, with at most one gentle joke.
+Do not quote any Tamil and do not invent other verses. End with a one-line handoff such as "Alright, on to the news."
+Tone: {cfg['style']}
+Use contractions. No stage directions, no emoji.
+Return ONLY JSON: {{"turns": [{{"speaker": "{h[0]['name']}", "text": "..."}}]}}"""
+    resp = gemini(cfg["script_model"], {"contents": [{"parts": [{"text": prompt}]}],
+                                        "generationConfig": {"temperature": 0.8, "responseMimeType": "application/json"}})
+    names = {x["name"] for x in h}
+    turns = [{"speaker": t["speaker"], "text": contract(t["text"].strip())}
+             for t in json.loads(text_of(resp))["turns"] if t.get("speaker") in names and t.get("text", "").strip()]
+    return k, turns
 
 
 def chunks(turns, limit):
@@ -221,7 +246,10 @@ def main():
             slugs = [EDITION_SLUGS.get(e.strip(), e.strip().lower()) for e in a.editions.split(",") if e.strip()]
             urls = [f"https://tldr.tech/{s}/{a.date}" for s in slugs]
             data = write_script(cfg, a.date, urls=urls)
-        json.dump(data, open(script_path, "w"), indent=1)
+        if cfg.get("kural_opening", True):
+            data["kural"], opening = opening_turns(cfg, a.date)
+            data["turns"] = opening + data["turns"]
+        json.dump(data, open(script_path, "w"), indent=1, ensure_ascii=False)
     nwords = sum(len(t["text"].split()) for t in data["turns"])
     print(f"Script: {data.get('title')!r}, {len(data['turns'])} turns, {nwords} words (~{nwords/150:.0f} min)")
     if a.script_only:
@@ -258,7 +286,10 @@ def main():
         os.remove(f)
     notes = os.path.join(out, "shownotes.txt")
     with open(notes, "w") as f:
-        f.write(f"{data.get('title')}\n{cfg['show_name']}, {a.date}, {secs/60:.0f} min\n\nStories:\n")
+        f.write(f"{data.get('title')}\n{cfg['show_name']}, {a.date}, {secs/60:.0f} min\n\n")
+        if data.get("kural"):
+            f.write(f"Today's Thirukkural ({data['kural']['n']}): {data['kural']['tamil']}\n{data['kural']['meaning']}\n\n")
+        f.write("Stories:\n")
         for s in data.get("stories", []):
             f.write(f"- {s.get('headline')} ({s.get('edition', '')}) {s.get('url', '')}\n")
     print(json.dumps({"mp3": mp3, "mp3_hq": hq, "email_kbps": kbps, "minutes": round(secs / 60, 1), "bytes": os.path.getsize(mp3),
